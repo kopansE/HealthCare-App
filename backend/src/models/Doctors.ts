@@ -14,7 +14,7 @@ const DoctorSchema: Schema = new Schema(
   {
     doctorId: {
       type: String,
-      required: [true, "ID is required"],
+      required: [true, "מספר זהות הרופא נדרש"],
       unique: true,
       trim: true,
       // Validate Israeli ID format (9 digits)
@@ -22,17 +22,17 @@ const DoctorSchema: Schema = new Schema(
         validator: function (v: string) {
           return /^\d{9}$/.test(v);
         },
-        message: (props) => `${props.value} is not a valid Israeli ID!`,
+        message: (props) => `${props.value} אינו מספר זהות תקין! יש להזין 9 ספרות`,
       },
     },
     firstName: {
       type: String,
-      required: [true, "First name is required"],
+      required: [true, "שם פרטי של הרופא נדרש"],
       trim: true,
     },
     lastName: {
       type: String,
-      required: [true, "Last name is required"],
+      required: [true, "שם משפחה של הרופא נדרש"],
       trim: true,
     },
   },

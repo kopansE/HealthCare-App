@@ -78,6 +78,34 @@ const IsraeliIDValidator: React.FC<IsraeliIDValidatorProps> = ({
     }
   };
 
+  // Handle input event (for autocomplete support)
+  const handleInput = (e: React.FormEvent<HTMLInputElement>) => {
+    // Only allow digits and limit to 9 characters
+    const newValue = (e.target as HTMLInputElement).value
+      .replace(/\D/g, "")
+      .slice(0, 9);
+
+    // Update internal state
+    setIdNumber(newValue);
+
+    // Reset validation status when input changes
+    if (isValidated) {
+      setIsValidated(false);
+    }
+
+    // Call external onChange handler if provided
+    if (onChange) {
+      // Create a synthetic event with the sanitized value
+      const syntheticEvent = {
+        target: {
+          value: newValue,
+        },
+      } as ChangeEvent<HTMLInputElement>;
+
+      onChange(syntheticEvent);
+    }
+  };
+
   // Handle blur event (when focus leaves the input)
   const handleBlur = () => {
     // Only validate if there's input
@@ -102,9 +130,12 @@ const IsraeliIDValidator: React.FC<IsraeliIDValidatorProps> = ({
         <input
           type="text"
           id="patientID"
+          name="nationalId"
           value={idNumber}
           onChange={handleChange}
+          onInput={handleInput}
           onBlur={handleBlur}
+          autoComplete="off"
           className={`px-3 py-2 border ${
             isValidated && !isValid ? "border-red-500" : "border-gray-300"
           } rounded-md text-right w-full focus:outline-none focus:ring-2 ${

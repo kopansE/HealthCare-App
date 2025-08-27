@@ -45,34 +45,34 @@ const PatientSchema: Schema = new Schema(
   {
     patientId: {
       type: String,
-      required: [true, "ID is required"],
+      required: [true, "מספר זהות המטופל נדרש"],
       trim: true,
       // Validate Israeli ID format (9 digits)
       validate: {
         validator: function (v: string) {
           return /^\d{9}$/.test(v);
         },
-        message: (props) => `${props.value} is not a valid Israeli ID!`,
+        message: (props) => `${props.value} אינו מספר זהות תקין! יש להזין 9 ספרות`,
       },
     },
     firstName: {
       type: String,
-      required: [true, "First name is required"],
+      required: [true, "שם פרטי של המטופל נדרש"],
       trim: true,
     },
     lastName: {
       type: String,
-      required: [true, "Last name is required"],
+      required: [true, "שם משפחה של המטופל נדרש"],
       trim: true,
     },
     HCProvider: {
       type: String,
-      required: [true, "Health care provider is required"],
+      required: [true, "קופת חולים נדרשת"],
       enum: Object.values(HCProvider),
     },
     phone: {
       type: String,
-      required: [true, "Phone number is required"],
+      required: [true, "מספר טלפון נדרש"],
       trim: true,
       // Validate Israeli mobile number format
       validate: {
@@ -80,7 +80,7 @@ const PatientSchema: Schema = new Schema(
           return /^05\d{8}$/.test(v.replace(/\D/g, ""));
         },
         message: (props) =>
-          `${props.value} is not a valid Israeli mobile number!`,
+          `${props.value} אינו מספר טלפון ישראלי תקין! יש להזין מספר המתחיל ב-05`,
       },
     },
     additionalPhone: {

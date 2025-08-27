@@ -7,6 +7,7 @@ import Schedule from "../models/Schedule";
 import Patient from "../models/Patient";
 import Doctor from "../models/Doctors";
 import { OpType } from "../models/Patient";
+import { ErrorMessages, handleError } from "../utils/errorMessages";
 
 const router = express.Router();
 
@@ -19,7 +20,8 @@ router.get("/available-patients", async (req: Request, res: Response) => {
     res.json(patients);
   } catch (error) {
     console.error("Error fetching available patients:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.SCHEDULER.FETCH_PATIENTS_ERROR });
   }
 });
 
@@ -32,7 +34,8 @@ router.get("/available-days", async (req: Request, res: Response) => {
     res.json(operationDays);
   } catch (error) {
     console.error("Error fetching available operation days:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.SCHEDULER.FETCH_DAYS_ERROR });
   }
 });
 
@@ -45,7 +48,8 @@ router.get("/day-schedule/:id", async (req: Request, res: Response) => {
     res.json(schedules);
   } catch (error) {
     console.error("Error fetching day schedule:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.SCHEDULER.FETCH_SCHEDULE_ERROR });
   }
 });
 
@@ -60,10 +64,11 @@ router.get(
         req.params.patientId
       );
       res.json(slots);
-    } catch (error) {
-      console.error("Error fetching available slots:", error);
-      res.status(500).json({ message: "Server error" });
-    }
+      } catch (error) {
+    console.error("Error fetching available slots:", error);
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.SCHEDULER.FETCH_SLOTS_ERROR });
+  }
   }
 );
 
@@ -81,7 +86,7 @@ router.get(
 
       if (!patient || !operationDay) {
         return res.status(404).json({
-          message: !patient ? "Patient not found" : "Operation day not found",
+          message: !patient ? ErrorMessages.SCHEDULER.PATIENT_NOT_FOUND : ErrorMessages.SCHEDULER.OPERATION_DAY_NOT_FOUND,
         });
       }
 
@@ -93,7 +98,8 @@ router.get(
       res.json(availability);
     } catch (error) {
       console.error("Error calculating next available time:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.SCHEDULER.FETCH_SLOTS_ERROR });
     }
   }
 );
@@ -108,7 +114,7 @@ router.post(
       const { patientId, doctorId, operationDayId, startTime } = req.body;
 
       if (!patientId || !doctorId || !operationDayId || !startTime) {
-        return res.status(400).json({ message: "All fields are required" });
+        return res.status(400).json({ message: ErrorMessages.SCHEDULER.ALL_FIELDS_REQUIRED });
       }
 
       const result = await SchedulerService.schedulePatient(
@@ -123,16 +129,13 @@ router.post(
       }
 
       res.status(201).json({
-        message: result.message,
+        message: ErrorMessages.SCHEDULER.SCHEDULE_SUCCESS,
         schedule: result.schedule,
       });
     } catch (error) {
       console.error("Error scheduling specific operation:", error);
-      res.status(500).json({
-        message: `Server error: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
-      });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.SCHEDULER.SCHEDULE_FAILED });
     }
   }
 );
@@ -146,7 +149,8 @@ router.get("/validate-day/:id", async (req: Request, res: Response) => {
     res.json(result);
   } catch (error) {
     console.error("Error validating operation day:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.SCHEDULER.VALIDATION_ERROR });
   }
 });
 
@@ -162,7 +166,7 @@ router.get(
       // Find the patient by ID
       const patient = await Patient.findById(patientId);
       if (!patient) {
-        return res.status(404).json({ message: "Patient not found" });
+        return res.status(404).json({ message: ErrorMessages.SCHEDULER.PATIENT_NOT_FOUND });
       }
 
       // Get all schedules for this patient
@@ -174,7 +178,8 @@ router.get(
       res.json(schedules);
     } catch (error) {
       console.error("Error fetching patient schedule:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.SCHEDULER.FETCH_SCHEDULE_ERROR });
     }
   }
 );

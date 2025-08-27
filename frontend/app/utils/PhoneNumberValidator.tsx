@@ -26,6 +26,21 @@ const PhoneNumberField: React.FC<PhoneNumberFieldProps> = ({
     return isrPhoneRegex.test(cleanPhone);
   };
 
+  // Handle input event (for autocomplete support)
+  const handleInput = (e: React.FormEvent<HTMLInputElement>) => {
+    const inputValue = (e.target as HTMLInputElement).value;
+
+    // Create a synthetic change event
+    const syntheticEvent = {
+      target: {
+        value: inputValue,
+      },
+    } as ChangeEvent<HTMLInputElement>;
+
+    // Call the onChange handler
+    onChange(syntheticEvent);
+  };
+
   // Handle blur event (when focus leaves the input)
   const handleBlur = () => {
     // Only validate if there's input
@@ -48,9 +63,12 @@ const PhoneNumberField: React.FC<PhoneNumberFieldProps> = ({
         <input
           type="tel"
           id="phone"
+          name="phone"
           value={value}
           onChange={onChange}
+          onInput={handleInput}
           onBlur={handleBlur}
+          autoComplete="tel"
           className={`px-3 py-2 border ${
             isValidated && !isValid ? "border-red-500" : "border-gray-300"
           } rounded-md text-right focus:outline-none focus:ring-2 ${

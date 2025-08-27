@@ -1,6 +1,7 @@
 import express, { Request, Response } from "express";
 import Patient, { IPatient } from "../models/Patient";
 import mongoose from "mongoose";
+import { ErrorMessages, handleError } from "../utils/errorMessages";
 
 const router = express.Router();
 
@@ -13,7 +14,8 @@ router.get("/", async (req: Request, res: Response) => {
     res.json(patients);
   } catch (error) {
     console.error("Error fetching patients:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.PATIENT.FETCH_ERROR });
   }
 });
 
@@ -35,7 +37,7 @@ router.get("/search", async (req: Request, res: Response): Promise<any> => {
     if (!patientId && !firstName && !lastName && !phone) {
       return res
         .status(400)
-        .json({ message: "At least one search parameter is required" });
+        .json({ message: ErrorMessages.PATIENT.SEARCH_PARAM_REQUIRED });
     }
 
     // Build the query conditions
@@ -106,7 +108,8 @@ router.get("/search", async (req: Request, res: Response): Promise<any> => {
     res.json(uniquePatients);
   } catch (error) {
     console.error("Error searching patients:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.PATIENT.SEARCH_ERROR });
   }
 });
 
@@ -127,7 +130,7 @@ router.get("/:id", async (req: Request, res: Response): Promise<any> => {
       }
 
       return res.status(400).json({
-        message: "Invalid ID format or patient not found",
+        message: ErrorMessages.PATIENT.NOT_FOUND,
       });
     }
 
@@ -135,7 +138,7 @@ router.get("/:id", async (req: Request, res: Response): Promise<any> => {
     const patient = await Patient.findById(id);
 
     if (!patient) {
-      return res.status(404).json({ message: "Patient not found" });
+      return res.status(404).json({ message: ErrorMessages.PATIENT.NOT_FOUND });
     }
 
     // Find all visits of this patient by patientId
@@ -150,7 +153,8 @@ router.get("/:id", async (req: Request, res: Response): Promise<any> => {
     });
   } catch (error) {
     console.error("Error fetching patient:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.PATIENT.FETCH_ERROR });
   }
 });
 
@@ -162,7 +166,9 @@ router.get(
       const patientId = req.params.id;
 
       if (!patientId) {
-        return res.status(400).json({ message: "Patient ID is required" });
+        return res
+          .status(400)
+          .json({ message: ErrorMessages.PATIENT.ID_REQUIRED });
       }
 
       const patients = await Patient.find({
@@ -174,7 +180,8 @@ router.get(
       res.json(patients);
     } catch (error) {
       console.error("Error searching patients by ID:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.PATIENT.SEARCH_ERROR });
     }
   }
 );
@@ -187,7 +194,9 @@ router.get(
       const firstName = req.params.name;
 
       if (!firstName) {
-        return res.status(400).json({ message: "First name is required" });
+        return res
+          .status(400)
+          .json({ message: ErrorMessages.PATIENT.FIRST_NAME_REQUIRED });
       }
 
       const searchPattern = new RegExp(String(firstName), "i");
@@ -201,7 +210,8 @@ router.get(
       res.json(patients);
     } catch (error) {
       console.error("Error searching patients by first name:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.PATIENT.SEARCH_ERROR });
     }
   }
 );
@@ -213,7 +223,9 @@ router.get(
       const lastName = req.params.name;
 
       if (!lastName) {
-        return res.status(400).json({ message: "Last name is required" });
+        return res
+          .status(400)
+          .json({ message: ErrorMessages.PATIENT.LAST_NAME_REQUIRED });
       }
 
       const searchPattern = new RegExp(String(lastName), "i");
@@ -227,7 +239,8 @@ router.get(
       res.json(patients);
     } catch (error) {
       console.error("Error searching patients by last name:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.PATIENT.SEARCH_ERROR });
     }
   }
 );
@@ -239,7 +252,9 @@ router.get(
       const phone = req.params.phone;
 
       if (!phone) {
-        return res.status(400).json({ message: "Phone number is required" });
+        return res
+          .status(400)
+          .json({ message: ErrorMessages.PATIENT.PHONE_REQUIRED });
       }
 
       const searchPattern = new RegExp(String(phone), "i");
@@ -253,7 +268,8 @@ router.get(
       res.json(patients);
     } catch (error) {
       console.error("Error searching patients by phone:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.PATIENT.SEARCH_ERROR });
     }
   }
 );
@@ -299,15 +315,10 @@ router.post("/", async (req: Request, res: Response): Promise<any> => {
     res.status(201).json(savedPatient);
   } catch (error: any) {
     console.error("Error creating patient:", error);
-
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation error",
-        errors: Object.values(error.errors).map((err: any) => err.message),
-      });
-    }
-
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({
+      message: status === 500 ? ErrorMessages.PATIENT.CREATE_ERROR : message,
+    });
   }
 });
 
@@ -323,21 +334,16 @@ router.put("/:id", async (req: Request, res: Response): Promise<any> => {
     );
 
     if (!updatedPatient) {
-      return res.status(404).json({ message: "Patient not found" });
+      return res.status(404).json({ message: ErrorMessages.PATIENT.NOT_FOUND });
     }
 
     res.json(updatedPatient);
   } catch (error: any) {
     console.error("Error updating patient:", error);
-
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation error",
-        errors: Object.values(error.errors).map((err: any) => err.message),
-      });
-    }
-
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({
+      message: status === 500 ? ErrorMessages.PATIENT.UPDATE_ERROR : message,
+    });
   }
 });
 
@@ -349,13 +355,14 @@ router.delete("/:id", async (req: Request, res: Response): Promise<any> => {
     const patient = await Patient.findByIdAndDelete(req.params.id);
 
     if (!patient) {
-      return res.status(404).json({ message: "Patient not found" });
+      return res.status(404).json({ message: ErrorMessages.PATIENT.NOT_FOUND });
     }
 
-    res.json({ message: "Patient removed" });
+    res.json({ message: "המטופל הוסר בהצלחה" });
   } catch (error) {
     console.error("Error deleting patient:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.PATIENT.DELETE_ERROR });
   }
 });
 

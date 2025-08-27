@@ -3,6 +3,7 @@ import express, { Request, Response } from "express";
 import OperationDay, { Location } from "../models/OperationDay";
 import Schedule from "../models/Schedule";
 import SchedulerService from "../services/SchedulerService";
+import { ErrorMessages, handleError } from "../utils/errorMessages";
 
 const router = express.Router();
 
@@ -17,7 +18,10 @@ router.get("/", async (req: Request, res: Response) => {
     res.json(operationDays);
   } catch (error) {
     console.error("Error fetching operation days:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res
+      .status(status)
+      .json({ message: ErrorMessages.OPERATION_DAY.FETCH_ERROR });
   }
 });
 
@@ -39,7 +43,10 @@ router.get("/available", async (req: Request, res: Response) => {
     res.json(operationDays);
   } catch (error) {
     console.error("Error fetching available operation days:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res
+      .status(status)
+      .json({ message: ErrorMessages.OPERATION_DAY.FETCH_ERROR });
   }
 });
 
@@ -54,13 +61,18 @@ router.get("/:id", async (req: Request, res: Response): Promise<any> => {
     ); // Populate doctor information
 
     if (!operationDay) {
-      return res.status(404).json({ message: "Operation day not found" });
+      return res
+        .status(404)
+        .json({ message: ErrorMessages.OPERATION_DAY.NOT_FOUND });
     }
 
     res.json(operationDay);
   } catch (error) {
     console.error("Error fetching operation day:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res
+      .status(status)
+      .json({ message: ErrorMessages.OPERATION_DAY.FETCH_ERROR });
   }
 });
 
@@ -71,10 +83,17 @@ router.post("/", async (req: Request, res: Response): Promise<any> => {
   try {
     const { date, location, startHour, endHour, doctorId } = req.body;
 
-    // Check if doctorId is provided
-    if (!doctorId) {
+    // Validate required fields
+    if (!doctorId || !date || !location || !startHour || !endHour) {
       return res.status(400).json({
-        message: "Doctor ID is required",
+        message: ErrorMessages.REQUIRED_FIELDS_MISSING,
+        details: [
+          !doctorId && ErrorMessages.OPERATION_DAY.DOCTOR_ID_REQUIRED,
+          !date && ErrorMessages.OPERATION_DAY.DATE_REQUIRED,
+          !location && ErrorMessages.OPERATION_DAY.LOCATION_REQUIRED,
+          !startHour && ErrorMessages.OPERATION_DAY.START_HOUR_REQUIRED,
+          !endHour && ErrorMessages.OPERATION_DAY.END_HOUR_REQUIRED,
+        ].filter(Boolean),
       });
     }
 
@@ -87,8 +106,7 @@ router.post("/", async (req: Request, res: Response): Promise<any> => {
 
     if (existingDay) {
       return res.status(400).json({
-        message:
-          "An operation day already exists for this date, location and doctor",
+        message: ErrorMessages.OPERATION_DAY.ALREADY_EXISTS,
       });
     }
 
@@ -113,22 +131,18 @@ router.post("/", async (req: Request, res: Response): Promise<any> => {
   } catch (error: any) {
     console.error("Error creating operation day:", error);
 
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation error",
-        errors: Object.values(error.errors).map((err: any) => err.message),
-      });
-    }
-
     // Handle duplicate key error (MongoDB error code 11000)
     if (error.code === 11000) {
       return res.status(400).json({
-        message:
-          "An operation day already exists for this date, location and doctor combination",
+        message: ErrorMessages.OPERATION_DAY.ALREADY_EXISTS,
       });
     }
 
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({
+      message:
+        status === 500 ? ErrorMessages.OPERATION_DAY.CREATE_ERROR : message,
+    });
   }
 });
 
@@ -139,7 +153,7 @@ router.put("/:id", async (req: Request, res: Response): Promise<any> => {
     const existingDay = await OperationDay.findById(req.params.id);
     if (existingDay && existingDay.isLocked) {
       return res.status(400).json({
-        message: "Cannot update a locked operation day",
+        message: ErrorMessages.OPERATION_DAY.LOCKED_DAY_UPDATE,
       });
     }
 
@@ -150,7 +164,9 @@ router.put("/:id", async (req: Request, res: Response): Promise<any> => {
     ).populate("doctorId", "firstName lastName");
 
     if (!updatedOperationDay) {
-      return res.status(404).json({ message: "Operation day not found" });
+      return res
+        .status(404)
+        .json({ message: ErrorMessages.OPERATION_DAY.NOT_FOUND });
     }
 
     // Validate the operation day against business rules
@@ -165,22 +181,18 @@ router.put("/:id", async (req: Request, res: Response): Promise<any> => {
   } catch (error: any) {
     console.error("Error updating operation day:", error);
 
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation error",
-        errors: Object.values(error.errors).map((err: any) => err.message),
-      });
-    }
-
     // Handle duplicate key error (MongoDB error code 11000)
     if (error.code === 11000) {
       return res.status(400).json({
-        message:
-          "This update would create a duplicate operation day for the same date, location and doctor",
+        message: ErrorMessages.OPERATION_DAY.ALREADY_EXISTS,
       });
     }
 
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({
+      message:
+        status === 500 ? ErrorMessages.OPERATION_DAY.UPDATE_ERROR : message,
+    });
   }
 });
 
@@ -191,7 +203,7 @@ router.delete("/:id", async (req: Request, res: Response): Promise<any> => {
     const existingDay = await OperationDay.findById(req.params.id);
     if (existingDay && existingDay.isLocked) {
       return res.status(400).json({
-        message: "Cannot delete a locked operation day",
+        message: ErrorMessages.OPERATION_DAY.LOCKED_DAY_DELETE,
       });
     }
 
@@ -202,21 +214,25 @@ router.delete("/:id", async (req: Request, res: Response): Promise<any> => {
 
     if (scheduleCount > 0) {
       return res.status(400).json({
-        message:
-          "Cannot delete an operation day with scheduled operations. Please reschedule or delete the operations first.",
+        message: ErrorMessages.OPERATION_DAY.HAS_SCHEDULES,
       });
     }
 
     const operationDay = await OperationDay.findByIdAndDelete(req.params.id);
 
     if (!operationDay) {
-      return res.status(404).json({ message: "Operation day not found" });
+      return res
+        .status(404)
+        .json({ message: ErrorMessages.OPERATION_DAY.NOT_FOUND });
     }
 
-    res.json({ message: "Operation day removed" });
+    res.json({ message: ErrorMessages.OPERATION_DAY.REMOVE_SUCCESS });
   } catch (error) {
     console.error("Error deleting operation day:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res
+      .status(status)
+      .json({ message: ErrorMessages.OPERATION_DAY.DELETE_ERROR });
   }
 });
 
@@ -239,7 +255,10 @@ router.get("/date/:date", async (req: Request, res: Response): Promise<any> => {
     res.json(operationDays);
   } catch (error) {
     console.error("Error fetching operation days by date:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res
+      .status(status)
+      .json({ message: ErrorMessages.OPERATION_DAY.FETCH_ERROR });
   }
 });
 
@@ -248,7 +267,9 @@ router.post("/:id/lock", async (req: Request, res: Response): Promise<any> => {
     const operationDay = await OperationDay.findById(req.params.id);
 
     if (!operationDay) {
-      return res.status(404).json({ message: "Operation day not found" });
+      return res
+        .status(404)
+        .json({ message: ErrorMessages.OPERATION_DAY.NOT_FOUND });
     }
 
     operationDay.isLocked = true;
@@ -259,12 +280,15 @@ router.post("/:id/lock", async (req: Request, res: Response): Promise<any> => {
     ).populate("doctorId", "firstName lastName");
 
     res.json({
-      message: "Operation day locked successfully",
+      message: ErrorMessages.OPERATION_DAY.LOCK_SUCCESS,
       operationDay: populatedOperationDay,
     });
   } catch (error) {
     console.error("Error locking operation day:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res
+      .status(status)
+      .json({ message: ErrorMessages.OPERATION_DAY.LOCK_ERROR });
   }
 });
 
@@ -275,7 +299,9 @@ router.post(
       const operationDay = await OperationDay.findById(req.params.id);
 
       if (!operationDay) {
-        return res.status(404).json({ message: "Operation day not found" });
+        return res
+          .status(404)
+          .json({ message: ErrorMessages.OPERATION_DAY.NOT_FOUND });
       }
 
       operationDay.isLocked = false;
@@ -286,12 +312,15 @@ router.post(
       ).populate("doctorId", "firstName lastName");
 
       res.json({
-        message: "Operation day unlocked successfully",
+        message: ErrorMessages.OPERATION_DAY.UNLOCK_SUCCESS,
         operationDay: populatedOperationDay,
       });
     } catch (error) {
       console.error("Error unlocking operation day:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res
+        .status(status)
+        .json({ message: ErrorMessages.OPERATION_DAY.UNLOCK_ERROR });
     }
   }
 );

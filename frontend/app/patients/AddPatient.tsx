@@ -199,8 +199,11 @@ const AddPatient = () => {
           <input
             type="text"
             id="firstName"
+            name="firstName"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
+            onInput={(e) => setFirstName((e.target as HTMLInputElement).value)}
+            autoComplete="given-name"
             className="px-3 py-2 border border-gray-300 rounded-md text-right w-full"
             placeholder="הזן שם פרטי"
             required
@@ -216,8 +219,11 @@ const AddPatient = () => {
           <input
             type="text"
             id="lastName"
+            name="lastName"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
+            onInput={(e) => setLastName((e.target as HTMLInputElement).value)}
+            autoComplete="family-name"
             className="px-3 py-2 border border-gray-300 rounded-md text-right w-full"
             placeholder="הזן שם משפחה"
             required
@@ -242,8 +248,13 @@ const AddPatient = () => {
           <input
             type="text"
             id="additionalPhone"
+            name="additionalPhone"
             value={additionalPhone}
             onChange={(e) => setAdditionalPhone(e.target.value)}
+            onInput={(e) =>
+              setAdditionalPhone((e.target as HTMLInputElement).value)
+            }
+            autoComplete="tel"
             className="px-3 py-2 border border-gray-300 rounded-md text-right w-full"
             placeholder="הזן מספר טלפון נוסף"
             disabled={isLoading}
@@ -296,8 +307,13 @@ const AddPatient = () => {
           </label>
           <textarea
             id="additionalInfo"
+            name="additionalInfo"
             value={additionalInfo}
             onChange={(e) => setAdditionalInfo(e.target.value)}
+            onInput={(e) =>
+              setAdditionalInfo((e.target as HTMLTextAreaElement).value)
+            }
+            autoComplete="off"
             className="px-3 py-2 border border-gray-300 rounded-md text-right w-full"
             placeholder="הזן הערות נוספות"
             rows={3}

@@ -1,5 +1,6 @@
 import express, { Request, Response } from "express";
 import Doctor, { IDoctor } from "../models/Doctors";
+import { ErrorMessages, handleError } from "../utils/errorMessages";
 
 const router = express.Router();
 
@@ -12,7 +13,8 @@ router.get("/", async (req: Request, res: Response) => {
     res.json(doctors);
   } catch (error) {
     console.error("Error fetching doctors:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.DOCTOR.FETCH_ERROR });
   }
 });
 
@@ -44,13 +46,14 @@ router.get(
       const doctor = await Doctor.findOne({ doctorId: req.params.id });
 
       if (!doctor) {
-        return res.status(404).json({ message: "Doctor not found" });
+        return res.status(404).json({ message: ErrorMessages.DOCTOR.NOT_FOUND });
       }
 
       res.json(doctor);
     } catch (error) {
       console.error("Error fetching doctor by ID:", error);
-      res.status(500).json({ message: "Server error" });
+      const { status, message } = handleError(error);
+      res.status(status).json({ message: ErrorMessages.DOCTOR.FETCH_ERROR });
     }
   }
 );
@@ -62,12 +65,24 @@ router.post("/", async (req: Request, res: Response): Promise<any> => {
   try {
     const { doctorId, firstName, lastName } = req.body;
 
+    // Validate required fields
+    if (!doctorId || !firstName || !lastName) {
+      return res.status(400).json({ 
+        message: ErrorMessages.REQUIRED_FIELDS_MISSING,
+        details: [
+          !doctorId && ErrorMessages.DOCTOR.ID_REQUIRED,
+          !firstName && ErrorMessages.DOCTOR.FIRST_NAME_REQUIRED,
+          !lastName && ErrorMessages.DOCTOR.LAST_NAME_REQUIRED
+        ].filter(Boolean)
+      });
+    }
+
     // Check if doctor with the same ID already exists
     const existingDoctor = await Doctor.findOne({ doctorId });
     if (existingDoctor) {
       return res
         .status(400)
-        .json({ message: "Doctor with this ID already exists" });
+        .json({ message: ErrorMessages.DOCTOR.ALREADY_EXISTS });
     }
 
     // Create new doctor
@@ -81,15 +96,10 @@ router.post("/", async (req: Request, res: Response): Promise<any> => {
     res.status(201).json(savedDoctor);
   } catch (error: any) {
     console.error("Error creating doctor:", error);
-
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation error",
-        errors: Object.values(error.errors).map((err: any) => err.message),
-      });
-    }
-
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ 
+      message: status === 500 ? ErrorMessages.DOCTOR.CREATE_ERROR : message 
+    });
   }
 });
 
@@ -105,21 +115,16 @@ router.put("/:id", async (req: Request, res: Response): Promise<any> => {
     );
 
     if (!updatedDoctor) {
-      return res.status(404).json({ message: "Doctor not found" });
+      return res.status(404).json({ message: ErrorMessages.DOCTOR.NOT_FOUND });
     }
 
     res.json(updatedDoctor);
   } catch (error: any) {
     console.error("Error updating doctor:", error);
-
-    if (error.name === "ValidationError") {
-      return res.status(400).json({
-        message: "Validation error",
-        errors: Object.values(error.errors).map((err: any) => err.message),
-      });
-    }
-
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ 
+      message: status === 500 ? ErrorMessages.DOCTOR.UPDATE_ERROR : message 
+    });
   }
 });
 
@@ -131,13 +136,14 @@ router.delete("/:id", async (req: Request, res: Response): Promise<any> => {
     const doctor = await Doctor.findByIdAndDelete(req.params.id);
 
     if (!doctor) {
-      return res.status(404).json({ message: "Doctor not found" });
+      return res.status(404).json({ message: ErrorMessages.DOCTOR.NOT_FOUND });
     }
 
-    res.json({ message: "Doctor removed" });
+    res.json({ message: "הרופא הוסר בהצלחה" });
   } catch (error) {
     console.error("Error deleting doctor:", error);
-    res.status(500).json({ message: "Server error" });
+    const { status, message } = handleError(error);
+    res.status(status).json({ message: ErrorMessages.DOCTOR.DELETE_ERROR });
   }
 });
 
